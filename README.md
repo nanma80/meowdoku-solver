@@ -46,9 +46,15 @@ The worker receives image pixels and returns a board plus an array of zero-based
 
 Detection supports 5×5 through 12×12. Both solid-cell and marked-cell geometry searches run, and the largest regular square grid is selected. This prevents a remaining unmarked section from being mistaken for the full board. The marked-cell search allows gaps made by symbols in the colored backgrounds. Background colors come from a histogram over proportional outer bands, avoiding gutters and rounded corners. Foreground shapes are normalized to 24×24: diagonal Xs are ignored without a color assumption, while cats are approximately matched against seven reference poses. Eye pixels have less weight to tolerate animation. Unknown symbols produce a cell-specific error instead of silently imposing a cat constraint.
 
+Grid spacing and origin are fitted from all cell centers along each axis, rather than extrapolated from the first two cells. The fit must still satisfy square-grid and per-cell alignment checks. This absorbs rounding introduced by image resizing without accepting irregular grids.
+
+For shadowed Xs, the detector checks whether the dominant foreground color forms both diagonal strokes and all four arms; the surrounding shadow does not need to match the X shape. This is independent of the X's color. Recognized cats are preserved before attempting that shadow-aware check. No December-specific cat templates or screenshot coordinates are used.
+
 The solver keeps the permutation algorithm and additionally requires every detected cat to match. Conflicting fixed cats are rejected before searching. This assumes displayed cats are correct, as specified by the game's behavior.
 
 Tests cover real clean 8×8/12×12 and marked 8×8/10×10 screenshots, agreement between clean and marked color matrices, resized images, small eye shifts, and synthetic rounded grids for all sizes 5–12 with white, red, black, and blue Xs. Synthetic checks do not establish support for every real device or animation frame; more real marked iPad and 12×12 screenshots would improve coverage. Celebration overlays and manual correction controls remain unsupported.
+
+December regression fixtures in `screenshots/2026_12_screenshots/iphone/` include two marked 10×10 boards and a clean 11×11 board. The `ipad_new/` subfolder adds independent 7×7 and 9×9 iPad fixtures, with zero, one, or two existing cats. Tests exercise actual browser interpolation at widths 585, 1000, 1170, and 1640, then the complete upload/worker/overlay flow. Separate synthetic tests cover rounding at all supported board sizes and varied symbol colors, sizes, and shadows, including rejection of non-X shapes. All six December fixtures pass browser resampling and the full solve flow without device-specific algorithm changes.
 
 To deliberately rebuild the reference artwork after changing its source fixture, run `node scripts/generate-cat-templates.mjs`, then format and test. This is not needed to run or deploy the app.
 
